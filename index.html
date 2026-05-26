@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Air Guitar Motion Studio - Guitar Chord Version</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: rgba(15, 23, 42, 0.82);
+      --panel2: rgba(30, 41, 59, 0.78);
+      --line: rgba(148, 163, 184, 0.28);
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #f97316;
+      --ok: #22c55e;
+      --warn: #facc15;
+      --bad: #ef4444;
+      --cell: rgba(15, 23, 42, 0.55);
+      --cellActive: rgba(56, 189, 248, 0.28);
+      --cellStrum: rgba(249, 115, 22, 0.33);
+      --shadow: 0 24px 80px rgba(0,0,0,0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(56, 189, 248, 0.18), transparent 34%),
+        radial-gradient(circle at bottom right, rgba(249, 115, 22, 0.15), transparent 34%),
+        var(--bg);
+    }
+
+    .app {
+      width: min(1280px, 100%);
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      display: flex;
+      gap: 18px;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .titleBlock h1 {
+      margin: 0 0 6px;
+      font-size: clamp(25px, 4vw, 42px);
+      letter-spacing: -0.045em;
+      line-height: 1.03;
+    }
+
+    .titleBlock p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .topControls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    button, select {
+      border: 1px solid var(--line);
+      background: rgba(15, 23, 42, 0.92);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-weight: 750;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(0,0,0,0.22);
+    }
+
+    button.primary {
+      border-color: rgba(56, 189, 248, 0.48);
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.96), rgba(37, 99, 235, 0.96));
+    }
+
+    button.danger {
+      border-color: rgba(248, 113, 113, 0.36);
+      background: rgba(127, 29, 29, 0.72);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .stage {
+      position: relative;
+      background: #030712;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      min-height: 420px;
+      aspect-ratio: 16 / 9;
+    }
+
+    video {
+      display: none;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #020617;
+    }
+
+    .loadingCover {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background:
+        linear-gradient(135deg, rgba(2,6,23,0.86), rgba(15,23,42,0.72)),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 12px);
+      text-align: center;
+      padding: 24px;
+      z-index: 3;
+    }
+
+    .loadingCover.hidden { display: none; }
+
+    .loadingCard {
+      max-width: 520px;
+      border: 1px solid var(--line);
+      background: rgba(15, 23, 42, 0.88);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .loadingCard h2 {
+      margin: 0 0 10px;
+      font-size: 24px;
+    }
+
+    .loadingCard p {
+      margin: 8px 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panelSection {
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panelSection:last-child { border-bottom: 0; }
+
+    .panelSection h3 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .bigChord {
+      display: grid;
+      place-items: center;
+      min-height: 116px;
+      border-radius: 20px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(56,189,248,0.30), transparent 60%),
+        rgba(2, 6, 23, 0.48);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .bigChord .label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .bigChord .name {
+      font-size: 54px;
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: -0.08em;
+    }
+
+    .readouts {
+      display: grid;
+      gap: 9px;
+      margin-top: 14px;
+    }
+
+    .readout {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      background: rgba(15, 23, 42, 0.56);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 13px;
+      font-size: 13px;
+    }
+
+    .readout b {
+      color: white;
+      text-align: right;
+    }
+
+    .switches {
+      display: grid;
+      gap: 10px;
+    }
+
+    label.check {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 12px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.55);
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: #38bdf8;
+    }
+
+    .sliderGroup {
+      display: grid;
+      gap: 12px;
+    }
+
+    .sliderLine {
+      display: grid;
+      gap: 6px;
+    }
+
+    .sliderHeader {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+    }
+
+    .miniGrid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .miniCell {
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(15, 23, 42, 0.62);
+      color: var(--text);
+      border-radius: 12px;
+      min-height: 40px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+      font-size: 14px;
+    }
+
+    .miniCell.active {
+      border-color: rgba(56, 189, 248, 0.75);
+      background: rgba(56, 189, 248, 0.22);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12) inset;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+      margin: 10px 0 0;
+    }
+
+    .statusDot {
+      display: inline-flex;
+      width: 9px;
+      height: 9px;
+      border-radius: 99px;
+      background: var(--warn);
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
+
+    .statusDot.ok { background: var(--ok); }
+    .statusDot.bad { background: var(--bad); }
+
+    .footer {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    kbd {
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      border-bottom-width: 3px;
+      background: rgba(15, 23, 42, 0.85);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #fff;
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .panel { order: 2; }
+      .stage { min-height: 330px; }
+    }
+
+    @media (max-width: 560px) {
+      .app { padding: 12px; }
+      .topControls { width: 100%; justify-content: stretch; }
+      .topControls button { flex: 1; }
+      .stage { min-height: 270px; border-radius: 18px; }
+      .panel { border-radius: 18px; }
+      .bigChord .name { font-size: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="titleBlock">
+        <h1>Air Guitar Motion Studio</h1>
+        <p>왼손 핀치 위치로 기타 코드를 고르고, 오른손 다운스트로크로 코드를 연주합니다.</p>
+      </div>
+      <div class="topControls">
+        <button id="startBtn" class="primary">카메라 시작</button>
+        <button id="stopBtn" class="danger" disabled>정지</button>
+        <button id="testStrumBtn">현재 코드 연주</button>
+      </div>
+    </header>
+
+    <section class="layout">
+      <div class="stage" id="stage">
+        <video id="video" playsinline muted></video>
+        <canvas id="canvas"></canvas>
+        <div class="loadingCover" id="loadingCover">
+          <div class="loadingCard">
+            <h2>기타 코드 버전</h2>
+            <p><span class="statusDot" id="statusDot"></span><span id="statusText">카메라 시작 버튼을 누르세요.</span></p>
+            <p>왼손 엄지·검지를 모아 코드 칸을 선택하고, 오른손을 아래로 휘두르면 기타 코드가 납니다.</p>
+            <p class="hint">카메라는 HTTPS 배포 주소, localhost, 또는 일부 브라우저의 파일 실행 환경에서 작동합니다.</p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <div class="panelSection">
+          <div class="bigChord">
+            <div>
+              <div class="label">CURRENT CHORD</div>
+              <div class="name" id="currentChord">C</div>
+            </div>
+          </div>
+
+          <div class="readouts">
+            <div class="readout"><span>현재 셀</span><b id="cellReadout">2행 · 1열</b></div>
+            <div class="readout"><span>왼손</span><b id="leftReadout">대기</b></div>
+            <div class="readout"><span>오른손</span><b id="rightReadout">대기</b></div>
+            <div class="readout"><span>스트럼</span><b id="strumReadout">대기</b></div>
+            <div class="readout"><span>사운드</span><b id="soundReadout">준비 전</b></div>
+          </div>
+        </div>
+
+        <div class="panelSection">
+          <h3>설정</h3>
+          <div class="switches">
+            <label class="check">거울 모드 <input id="mirrorToggle" type="checkbox" checked /></label>
+            <label class="check">왼손/오른손 역할 바꾸기 <input id="swapToggle" type="checkbox" /></label>
+            <label class="check">피크 그립이 아니어도 스트럼 허용 <input id="looseGripToggle" type="checkbox" /></label>
+          </div>
+        </div>
+
+        <div class="panelSection">
+          <h3>감도</h3>
+          <div class="sliderGroup">
+            <div class="sliderLine">
+              <div class="sliderHeader"><span>핀치 감도</span><b id="pinchValue">0.070</b></div>
+              <input id="pinchSlider" type="range" min="0.035" max="0.120" step="0.005" value="0.070" />
+            </div>
+            <div class="sliderLine">
+              <div class="sliderHeader"><span>스트럼 속도</span><b id="strumValue">28px</b></div>
+              <input id="strumSlider" type="range" min="12" max="80" step="1" value="28" />
+            </div>
+            <div class="sliderLine">
+              <div class="sliderHeader"><span>음량</span><b id="volumeValue">0.72</b></div>
+              <input id="volumeSlider" type="range" min="0.05" max="1.0" step="0.01" value="0.72" />
+            </div>
+          </div>
+        </div>
+
+        <div class="panelSection">
+          <h3>코드맵 테스트</h3>
+          <div class="miniGrid" id="miniGrid"></div>
+          <p class="hint">
+            마우스로 코드를 누르거나 <kbd>Space</kbd>로 연주할 수 있습니다. 숫자키 <kbd>1</kbd>~<kbd>0</kbd>도 일부 코드 선택에 사용할 수 있습니다.
+          </p>
+        </div>
+      </aside>
+    </section>
+
+    <div class="footer">
+      권장 사용법: 화면에 양손이 모두 들어오도록 한 뒤, 왼손 엄지·검지를 코드 칸 위에서 집고 오른손을 기타 치듯 아래로 움직이세요.
+      GitHub Pages, Netlify, Vercel에 그대로 올릴 수 있는 단일 HTML 파일입니다.
+    </div>
+  </main>
+
+  <script type="module">
+    import {
+      HandLandmarker,
+      FilesetResolver
+    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35";
+
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const testStrumBtn = document.getElementById("testStrumBtn");
+
+    const loadingCover = document.getElementById("loadingCover");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+
+    const currentChordEl = document.getElementById("currentChord");
+    const cellReadout = document.getElementById("cellReadout");
+    const leftReadout = document.getElementById("leftReadout");
+    const rightReadout = document.getElementById("rightReadout");
+    const strumReadout = document.getElementById("strumReadout");
+    const soundReadout = document.getElementById("soundReadout");
+
+    const mirrorToggle = document.getElementById("mirrorToggle");
+    const swapToggle = document.getElementById("swapToggle");
+    const looseGripToggle = document.getElementById("looseGripToggle");
+    const pinchSlider = document.getElementById("pinchSlider");
+    const strumSlider = document.getElementById("strumSlider");
+    const volumeSlider = document.getElementById("volumeSlider");
+    const pinchValue = document.getElementById("pinchValue");
+    const strumValue = document.getElementById("strumValue");
+    const volumeValue = document.getElementById("volumeValue");
+    const miniGrid = document.getElementById("miniGrid");
+
+    const chordGrid = [
+      ["G7", "E", "C7", "Fm", "C7", "B7", "Am", "G7", "C", "-", "Bb", "C/G"],
+      ["C", "Am", "C", "F", "Em7", "F", "C", "D", "Bm", "Eb", "C/G", "G7"]
+    ];
+
+    const chordVoicings = {
+      "C":   ["C3", "E3", "G3", "C4", "E4"],
+      "C/G": ["G2", "C3", "E3", "G3", "C4", "E4"],
+      "C7":  ["C3", "E3", "G3", "Bb3", "C4", "E4"],
+      "Am":  ["A2", "E3", "A3", "C4", "E4"],
+      "F":   ["F2", "C3", "F3", "A3", "C4", "F4"],
+      "Fm":  ["F2", "C3", "F3", "Ab3", "C4", "F4"],
+      "G7":  ["G2", "D3", "G3", "B3", "D4", "F4"],
+      "E":   ["E2", "B2", "E3", "G#3", "B3", "E4"],
+      "Em7": ["E2", "B2", "D3", "G3", "B3", "E4"],
+      "B7":  ["B2", "F#3", "A3", "B3", "D#4", "F#4"],
+      "Bb":  ["Bb2", "F3", "Bb3", "D4", "F4"],
+      "D":   ["D3", "A3", "D4", "F#4"],
+      "Bm":  ["B2", "F#3", "B3", "D4", "F#4"],
+      "Eb":  ["Eb3", "Bb3", "Eb4", "G4", "Bb4"]
+    };
+
+    const handConnections = [
+      [0,1],[1,2],[2,3],[3,4],
+      [0,5],[5,6],[6,7],[7,8],
+      [5,9],[9,10],[10,11],[11,12],
+      [9,13],[13,14],[14,15],[15,16],
+      [13,17],[17,18],[18,19],[19,20],
+      [0,17]
+    ];
+
+    let handLandmarker = null;
+    let stream = null;
+    let running = false;
+    let lastVideoTime = -1;
+    let animationId = null;
+
+    let audioCtx = null;
+    let masterGain = null;
+    let compressor = null;
+
+    let currentChord = "C";
+    let selectedCell = { row: 1, col: 0 };
+    let lastRightY = null;
+    let lastStrumAt = 0;
+    let lastStrumFlashAt = 0;
+    let lastStrumVelocity = 0;
+
+    const NOTE_MAP = {
+      "C": 0, "C#": 1, "Db": 1,
+      "D": 2, "D#": 3, "Eb": 3,
+      "E": 4,
+      "F": 5, "F#": 6, "Gb": 6,
+      "G": 7, "G#": 8, "Ab": 8,
+      "A": 9, "A#": 10, "Bb": 10,
+      "B": 11
+    };
+
+    function setStatus(text, mode = "warn") {
+      statusText.textContent = text;
+      statusDot.className = "statusDot" + (mode === "ok" ? " ok" : mode === "bad" ? " bad" : "");
+    }
+
+    function noteToFrequency(note) {
+      const match = /^([A-G](?:#|b)?)(-?\d+)$/.exec(note);
+      if (!match) return 440;
+      const [, name, octaveRaw] = match;
+      const octave = Number(octaveRaw);
+      const midi = 12 * (octave + 1) + NOTE_MAP[name];
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    async function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.value = -20;
+        compressor.knee.value = 18;
+        compressor.ratio.value = 5;
+        compressor.attack.value = 0.004;
+        compressor.release.value = 0.18;
+        masterGain.gain.value = Number(volumeSlider.value);
+        masterGain.connect(compressor);
+        compressor.connect(audioCtx.destination);
+      }
+      if (audioCtx.state !== "running") {
+        await audioCtx.resume();
+      }
+      soundReadout.textContent = "준비됨";
+    }
+
+    function pluck(freq, startTime, amp = 0.11, duration = 1.3) {
+      if (!audioCtx || !masterGain) return;
+
+      const osc = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+      const pan = audioCtx.createStereoPanner();
+
+      osc.type = "triangle";
+      osc2.type = "sawtooth";
+      osc.frequency.setValueAtTime(freq, startTime);
+      osc2.frequency.setValueAtTime(freq * 2.002, startTime);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(Math.min(5200, Math.max(1600, freq * 9)), startTime);
+      filter.Q.setValueAtTime(0.7, startTime);
+
+      pan.pan.setValueAtTime((Math.random() - 0.5) * 0.18, startTime);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(amp, startTime + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      const osc2Gain = audioCtx.createGain();
+      osc2Gain.gain.setValueAtTime(0.025, startTime);
+      osc2Gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.28);
+
+      osc.connect(filter);
+      osc2.connect(osc2Gain);
+      osc2Gain.connect(filter);
+      filter.connect(gain);
+      gain.connect(pan);
+      pan.connect(masterGain);
+
+      osc.start(startTime);
+      osc2.start(startTime);
+      osc.stop(startTime + duration + 0.05);
+      osc2.stop(startTime + 0.38);
+    }
+
+    function playChord(chordName, velocity = 1) {
+      const notes = chordVoicings[chordName];
+      if (!notes || chordName === "-") return;
+
+      initAudio();
+      const now = audioCtx.currentTime + 0.012;
+      const strength = Math.min(1.35, Math.max(0.55, velocity));
+      const spacing = 0.032;
+
+      notes.forEach((note, i) => {
+        const freq = noteToFrequency(note);
+        const amp = 0.07 * strength * (1 - i * 0.045);
+        pluck(freq, now + i * spacing, amp, 1.28 + i * 0.04);
+      });
+
+      lastStrumFlashAt = performance.now();
+      soundReadout.textContent = chordName + " 연주";
+    }
+
+    function distance(a, b) {
+      const dx = a.x - b.x;
+      const dy = a.y - b.y;
+      return Math.hypot(dx, dy);
+    }
+
+    function palmCenter(landmarks) {
+      const ids = [0, 5, 9, 13, 17];
+      const sum = ids.reduce((acc, id) => {
+        acc.x += landmarks[id].x;
+        acc.y += landmarks[id].y;
+        return acc;
+      }, { x: 0, y: 0 });
+      return { x: sum.x / ids.length, y: sum.y / ids.length };
+    }
+
+    function mapPoint(lm) {
+      const mirror = mirrorToggle.checked;
+      return {
+        x: (mirror ? (1 - lm.x) : lm.x) * canvas.width,
+        y: lm.y * canvas.height
+      };
+    }
+
+    function getGridRect() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const gridW = w * 0.86;
+      const gridH = Math.min(h * 0.22, 164);
+      const x = (w - gridW) / 2;
+      const y = h * 0.57;
+      return { x, y, w: gridW, h: gridH, rows: 2, cols: 12 };
+    }
+
+    function pointToCell(x, y) {
+      const g = getGridRect();
+      if (x < g.x || x > g.x + g.w || y < g.y || y > g.y + g.h) return null;
+      const col = Math.min(g.cols - 1, Math.max(0, Math.floor((x - g.x) / (g.w / g.cols))));
+      const row = Math.min(g.rows - 1, Math.max(0, Math.floor((y - g.y) / (g.h / g.rows))));
+      return { row, col, chord: chordGrid[row][col] };
+    }
+
+    function drawVideoFrame() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (video.readyState >= 2) {
+        ctx.save();
+        if (mirrorToggle.checked) {
+          ctx.translate(w, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(video, 0, 0, w, h);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = "#020617";
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      ctx.fillStyle = "rgba(2, 6, 23, 0.18)";
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    function drawGrid() {
+      const g = getGridRect();
+      const cellW = g.w / g.cols;
+      const cellH = g.h / g.rows;
+      const now = performance.now();
+      const strumFlash = now - lastStrumFlashAt < 130;
+
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.32)";
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = "rgba(15,23,42,0.50)";
+      roundRect(ctx, g.x - 7, g.y - 7, g.w + 14, g.h + 14, 20, true, false);
+      ctx.shadowBlur = 0;
+
+      for (let r = 0; r < g.rows; r++) {
+        for (let c = 0; c < g.cols; c++) {
+          const x = g.x + c * cellW;
+          const y = g.y + r * cellH;
+          const active = selectedCell && selectedCell.row === r && selectedCell.col === c;
+          ctx.fillStyle = active
+            ? (strumFlash ? "rgba(249,115,22,0.38)" : "rgba(56,189,248,0.30)")
+            : "rgba(15,23,42,0.55)";
+          ctx.strokeStyle = active ? "rgba(56,189,248,0.88)" : "rgba(226,232,240,0.22)";
+          ctx.lineWidth = active ? 2.4 : 1;
+          roundRect(ctx, x + 2, y + 2, cellW - 4, cellH - 4, 12, true, true);
+
+          ctx.fillStyle = chordGrid[r][c] === "-" ? "rgba(148,163,184,0.68)" : "#ffffff";
+          ctx.font = `800 ${Math.max(15, Math.min(24, cellW * 0.23))}px system-ui, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(chordGrid[r][c], x + cellW / 2, y + cellH / 2);
+        }
+      }
+
+      ctx.fillStyle = "rgba(226,232,240,0.82)";
+      ctx.font = "700 15px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "bottom";
+      ctx.fillText("왼손 핀치로 코드 선택", g.x, g.y - 12);
+      ctx.restore();
+    }
+
+    function drawHands(results, codeHand, strumHand, codeInfo, strumInfo) {
+      if (!results || !results.landmarks) return;
+
+      results.landmarks.forEach((landmarks, index) => {
+        const label = getHandLabel(results, index);
+        const isCodeHand = codeHand && codeHand.index === index;
+        const isStrumHand = strumHand && strumHand.index === index;
+        const color = isCodeHand ? "#38bdf8" : isStrumHand ? "#fb923c" : "#a78bfa";
+
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        handConnections.forEach(([a, b]) => {
+          const p1 = mapPoint(landmarks[a]);
+          const p2 = mapPoint(landmarks[b]);
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = 0.75;
+          ctx.lineWidth = isCodeHand || isStrumHand ? 4 : 3;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        });
+
+        landmarks.forEach((lm, i) => {
+          const p = mapPoint(lm);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = i === 4 || i === 8 ? "#ffffff" : color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, i === 4 || i === 8 ? 5.2 : 3.8, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        const wrist = mapPoint(landmarks[0]);
+        ctx.fillStyle = "rgba(2,6,23,0.70)";
+        roundRect(ctx, wrist.x - 44, wrist.y - 42, 88, 26, 11, true, false);
+        ctx.fillStyle = "#fff";
+        ctx.font = "800 13px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const tag = isCodeHand ? "CODE" : isStrumHand ? "STRUM" : label;
+        ctx.fillText(tag, wrist.x, wrist.y - 29);
+
+        ctx.restore();
+      });
+
+      if (codeInfo && codeInfo.pinching) {
+        const p = codeInfo.center;
+        ctx.save();
+        ctx.strokeStyle = "#38bdf8";
+        ctx.fillStyle = "rgba(56,189,248,0.20)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (strumInfo && strumInfo.center) {
+        const p = strumInfo.center;
+        ctx.save();
+        ctx.strokeStyle = strumInfo.grip ? "#fb923c" : "rgba(251,146,60,0.45)";
+        ctx.fillStyle = strumInfo.grip ? "rgba(251,146,60,0.18)" : "rgba(251,146,60,0.08)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (lastStrumVelocity > 0) {
+          ctx.strokeStyle = "rgba(249,115,22,0.92)";
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y - 40);
+          ctx.lineTo(p.x, p.y + Math.min(72, 22 + lastStrumVelocity * 0.8));
+          ctx.stroke();
+          ctx.fillStyle = "rgba(249,115,22,0.92)";
+          ctx.beginPath();
+          ctx.moveTo(p.x - 11, p.y + 58);
+          ctx.lineTo(p.x + 11, p.y + 58);
+          ctx.lineTo(p.x, p.y + 76);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function roundRect(context, x, y, width, height, radius, fill, stroke) {
+      const r = Math.min(radius, width / 2, height / 2);
+      context.beginPath();
+      context.moveTo(x + r, y);
+      context.arcTo(x + width, y, x + width, y + height, r);
+      context.arcTo(x + width, y + height, x, y + height, r);
+      context.arcTo(x, y + height, x, y, r);
+      context.arcTo(x, y, x + width, y, r);
+      context.closePath();
+      if (fill) context.fill();
+      if (stroke) context.stroke();
+    }
+
+    function getHandLabel(results, index) {
+      const item = results.handedness?.[index]?.[0];
+      return item?.categoryName || "Unknown";
+    }
+
+    function chooseHands(results) {
+      let left = null;
+      let right = null;
+
+      if (!results || !results.landmarks) return { codeHand: null, strumHand: null };
+
+      results.landmarks.forEach((landmarks, index) => {
+        const label = getHandLabel(results, index);
+        const hand = { index, landmarks, label };
+        if (label === "Left") left = hand;
+        if (label === "Right") right = hand;
+      });
+
+      if (results.landmarks.length === 1) {
+        const hand = {
+          index: 0,
+          landmarks: results.landmarks[0],
+          label: getHandLabel(results, 0)
+        };
+        if (swapToggle.checked) {
+          return { codeHand: null, strumHand: hand };
+        }
+        return { codeHand: hand, strumHand: hand };
+      }
+
+      let codeHand = swapToggle.checked ? right : left;
+      let strumHand = swapToggle.checked ? left : right;
+
+      if (!codeHand && results.landmarks[0]) {
+        codeHand = { index: 0, landmarks: results.landmarks[0], label: getHandLabel(results, 0) };
+      }
+      if (!strumHand && results.landmarks[1]) {
+        strumHand = { index: 1, landmarks: results.landmarks[1], label: getHandLabel(results, 1) };
+      }
+
+      return { codeHand, strumHand };
+    }
+
+    function analyzeCodeHand(hand) {
+      if (!hand) {
+        leftReadout.textContent = "대기";
+        return null;
+      }
+
+      const landmarks = hand.landmarks;
+      const pinchDist = distance(landmarks[4], landmarks[8]);
+      const threshold = Number(pinchSlider.value);
+      const pinching = pinchDist < threshold;
+      const centerRaw = {
+        x: (landmarks[4].x + landmarks[8].x) / 2,
+        y: (landmarks[4].y + landmarks[8].y) / 2
+      };
+      const center = mapPoint(centerRaw);
+
+      if (pinching) {
+        const cell = pointToCell(center.x, center.y);
+        if (cell && cell.chord !== "-") {
+          selectedCell = { row: cell.row, col: cell.col };
+          currentChord = cell.chord;
+          updateChordUI();
+        }
+        leftReadout.textContent = cell ? `핀치 인식 · ${cell.chord}` : "핀치 인식";
+      } else {
+        leftReadout.textContent = `대기 · 거리 ${pinchDist.toFixed(3)}`;
+      }
+
+      return { pinching, pinchDist, center };
+    }
+
+    function analyzeStrumHand(hand) {
+      if (!hand) {
+        rightReadout.textContent = "대기";
+        strumReadout.textContent = "대기";
+        lastRightY = null;
+        return null;
+      }
+
+      const landmarks = hand.landmarks;
+      const centerRaw = palmCenter(landmarks);
+      const center = mapPoint(centerRaw);
+      const gripDist = distance(landmarks[4], landmarks[8]);
+      const grip = gripDist < 0.12 || looseGripToggle.checked;
+
+      let velocity = 0;
+      if (lastRightY !== null) {
+        velocity = center.y - lastRightY;
+      }
+      lastRightY = center.y;
+
+      const now = performance.now();
+      const threshold = Number(strumSlider.value);
+      const cooldown = 210;
+      const canTrigger = now - lastStrumAt > cooldown;
+      const shouldStrum = grip && velocity > threshold && canTrigger && currentChord !== "-";
+
+      rightReadout.textContent = grip ? "피크 그립" : `그립 대기 ${gripDist.toFixed(3)}`;
+      strumReadout.textContent = velocity > 1 ? `↓ ${Math.round(velocity)}px` : velocity < -1 ? `↑ ${Math.round(Math.abs(velocity))}px` : "대기";
+
+      if (shouldStrum) {
+        lastStrumAt = now;
+        lastStrumVelocity = velocity;
+        const strength = Math.min(1.45, 0.65 + velocity / 82);
+        playChord(currentChord, strength);
+        strumReadout.textContent = `다운스트로크 · ${Math.round(velocity)}px`;
+      } else {
+        lastStrumVelocity *= 0.86;
+      }
+
+      return { center, grip, velocity };
+    }
+
+    function updateChordUI() {
+      currentChordEl.textContent = currentChord;
+      cellReadout.textContent = `${selectedCell.row + 1}행 · ${selectedCell.col + 1}열`;
+      [...miniGrid.children].forEach((child, i) => {
+        const r = Math.floor(i / 12);
+        const c = i % 12;
+        child.classList.toggle("active", selectedCell.row === r && selectedCell.col === c);
+      });
+    }
+
+    function buildMiniGrid() {
+      miniGrid.innerHTML = "";
+      chordGrid.flat().forEach((chord, i) => {
+        const div = document.createElement("div");
+        div.className = "miniCell";
+        div.textContent = chord;
+        div.title = "클릭하면 현재 코드로 선택합니다.";
+        div.addEventListener("click", () => {
+          if (chord === "-") return;
+          selectedCell = { row: Math.floor(i / 12), col: i % 12 };
+          currentChord = chord;
+          updateChordUI();
+        });
+        miniGrid.appendChild(div);
+      });
+      updateChordUI();
+    }
+
+    function updateSliders() {
+      pinchValue.textContent = Number(pinchSlider.value).toFixed(3);
+      strumValue.textContent = `${strumSlider.value}px`;
+      volumeValue.textContent = Number(volumeSlider.value).toFixed(2);
+      if (masterGain) masterGain.gain.value = Number(volumeSlider.value);
+    }
+
+    async function initHandLandmarker() {
+      if (handLandmarker) return handLandmarker;
+
+      setStatus("손 인식 모델을 불러오는 중입니다.", "warn");
+
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm"
+      );
+
+      handLandmarker = await HandLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+          delegate: "GPU"
+        },
+        runningMode: "VIDEO",
+        numHands: 2,
+        minHandDetectionConfidence: 0.45,
+        minHandPresenceConfidence: 0.45,
+        minTrackingConfidence: 0.45
+      });
+
+      return handLandmarker;
+    }
+
+    async function startCamera() {
+      try {
+        await initAudio();
+        await initHandLandmarker();
+
+        setStatus("카메라 권한을 요청하는 중입니다.", "warn");
+
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: "user",
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+
+        video.srcObject = stream;
+        await video.play();
+
+        canvas.width = video.videoWidth || 1280;
+        canvas.height = video.videoHeight || 720;
+
+        running = true;
+        lastVideoTime = -1;
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        loadingCover.classList.add("hidden");
+        setStatus("실행 중입니다.", "ok");
+        predictLoop();
+      } catch (err) {
+        console.error(err);
+        setStatus("실행 실패: " + (err.message || err), "bad");
+        loadingCover.classList.remove("hidden");
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+      }
+    }
+
+    function stopCamera() {
+      running = false;
+      if (animationId) cancelAnimationFrame(animationId);
+      animationId = null;
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      loadingCover.classList.remove("hidden");
+      setStatus("정지되었습니다.", "warn");
+      leftReadout.textContent = "대기";
+      rightReadout.textContent = "대기";
+      strumReadout.textContent = "대기";
+    }
+
+    function predictLoop() {
+      if (!running) return;
+
+      drawVideoFrame();
+
+      let results = null;
+      if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+        lastVideoTime = video.currentTime;
+        results = handLandmarker.detectForVideo(video, performance.now());
+      }
+
+      let codeInfo = null;
+      let strumInfo = null;
+
+      if (results && results.landmarks && results.landmarks.length > 0) {
+        const { codeHand, strumHand } = chooseHands(results);
+        codeInfo = analyzeCodeHand(codeHand);
+        strumInfo = analyzeStrumHand(strumHand);
+        drawGrid();
+        drawHands(results, codeHand, strumHand, codeInfo, strumInfo);
+      } else {
+        leftReadout.textContent = "손 없음";
+        rightReadout.textContent = "손 없음";
+        strumReadout.textContent = "대기";
+        lastRightY = null;
+        drawGrid();
+      }
+
+      drawTopHUD();
+      animationId = requestAnimationFrame(predictLoop);
+    }
+
+    function drawTopHUD() {
+      const w = canvas.width;
+      ctx.save();
+      ctx.fillStyle = "rgba(2,6,23,0.58)";
+      roundRect(ctx, 18, 18, Math.min(520, w - 36), 64, 18, true, false);
+
+      ctx.fillStyle = "#fff";
+      ctx.font = "900 26px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`현재 코드: ${currentChord}`, 36, 50);
+
+      ctx.fillStyle = "rgba(226,232,240,0.74)";
+      ctx.font = "700 13px system-ui, sans-serif";
+      ctx.fillText("왼손 핀치 + 오른손 다운스트로크", 220, 51);
+      ctx.restore();
+    }
+
+    startBtn.addEventListener("click", startCamera);
+    stopBtn.addEventListener("click", stopCamera);
+
+    testStrumBtn.addEventListener("click", async () => {
+      await initAudio();
+      playChord(currentChord, 1);
+    });
+
+    [pinchSlider, strumSlider, volumeSlider].forEach(el => {
+      el.addEventListener("input", updateSliders);
+    });
+
+    document.addEventListener("keydown", async (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        await initAudio();
+        playChord(currentChord, 1);
+      }
+
+      const keys = ["Digit1","Digit2","Digit3","Digit4","Digit5","Digit6","Digit7","Digit8","Digit9","Digit0","Minus","Equal"];
+      const idx = keys.indexOf(e.code);
+      if (idx >= 0) {
+        const chord = chordGrid[0][idx];
+        if (chord && chord !== "-") {
+          selectedCell = { row: 0, col: idx };
+          currentChord = chord;
+          updateChordUI();
+        }
+      }
+    });
+
+    canvas.addEventListener("click", async (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const x = (e.clientX - rect.left) * scaleX;
+      const y = (e.clientY - rect.top) * scaleY;
+      const cell = pointToCell(x, y);
+      if (cell && cell.chord !== "-") {
+        selectedCell = { row: cell.row, col: cell.col };
+        currentChord = cell.chord;
+        updateChordUI();
+        await initAudio();
+        playChord(currentChord, 0.9);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (video.readyState >= 2) {
+        canvas.width = video.videoWidth || canvas.width;
+        canvas.height = video.videoHeight || canvas.height;
+      }
+    });
+
+    buildMiniGrid();
+    updateSliders();
+    drawVideoFrame();
+    drawGrid();
+    drawTopHUD();
+  </script>
+</body>
+</html>
